@@ -1,0 +1,412 @@
+import React, { useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ShoppingCart, Search, Star, Trash2, Plus, Minus, Menu, X, CreditCard, Truck, ShieldCheck } from "lucide-react";
+
+const products = [
+  {
+    id: 1,
+    name: "Casque Audio Nova X",
+    category: "Électronique",
+    price: 89.99,
+    rating: 4.8,
+    image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=1200&auto=format&fit=crop",
+    badge: "Best-seller",
+    description: "Casque Bluetooth premium avec réduction de bruit active."
+  },
+  {
+    id: 2,
+    name: "Montre Connectée Pulse",
+    category: "Électronique",
+    price: 129.99,
+    rating: 4.7,
+    image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
+    badge: "Nouveau",
+    description: "Suivi sportif, notifications, autonomie longue durée."
+  },
+  {
+    id: 3,
+    name: "Sac Urban Travel",
+    category: "Mode",
+    price: 59.99,
+    rating: 4.5,
+    image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=1200&auto=format&fit=crop",
+    badge: "Promo",
+    description: "Sac robuste et élégant pour travail, voyage et quotidien."
+  },
+  {
+    id: 4,
+    name: "Sneakers CloudRun",
+    category: "Mode",
+    price: 99.99,
+    rating: 4.6,
+    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=1200&auto=format&fit=crop",
+    badge: "Top choix",
+    description: "Chaussures confortables au look sportif et moderne."
+  },
+  {
+    id: 5,
+    name: "Lampe Design Aura",
+    category: "Maison",
+    price: 44.99,
+    rating: 4.4,
+    image: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?q=80&w=1200&auto=format&fit=crop",
+    badge: "Déco",
+    description: "Lampe minimaliste avec lumière chaude réglable."
+  },
+  {
+    id: 6,
+    name: "Fauteuil Cozy",
+    category: "Maison",
+    price: 219.99,
+    rating: 4.9,
+    image: "https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?q=80&w=1200&auto=format&fit=crop",
+    badge: "Premium",
+    description: "Fauteuil confortable pour salon, bureau ou coin lecture."
+  }
+];
+
+const categories = ["Tous", "Électronique", "Mode", "Maison"];
+
+export default function EcommerceSite() {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("Tous");
+  const [sort, setSort] = useState("popular");
+  const [cartOpen, setCartOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cart, setCart] = useState([]);
+  const [checkoutDone, setCheckoutDone] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [stripeOpen, setStripeOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loginForm, setLoginForm] = useState({ email: "", password: "" });
+
+  const filteredProducts = useMemo(() => {
+    let result = products.filter((product) => {
+      const matchesSearch = product.name.toLowerCase().includes(query.toLowerCase()) || product.description.toLowerCase().includes(query.toLowerCase());
+      const matchesCategory = category === "Tous" || product.category === category;
+      return matchesSearch && matchesCategory;
+    });
+
+    if (sort === "price-asc") result = [...result].sort((a, b) => a.price - b.price);
+    if (sort === "price-desc") result = [...result].sort((a, b) => b.price - a.price);
+    if (sort === "rating") result = [...result].sort((a, b) => b.rating - a.rating);
+
+    return result;
+  }, [query, category, sort]);
+
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const shipping = subtotal > 100 || subtotal === 0 ? 0 : 6.99;
+  const total = subtotal + shipping;
+
+  function addToCart(product) {
+    setCheckoutDone(false);
+    setCart((current) => {
+      const existing = current.find((item) => item.id === product.id);
+      if (existing) return current.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
+      return [...current, { ...product, quantity: 1 }];
+    });
+    setCartOpen(true);
+  }
+
+  function updateQuantity(id, change) {
+    setCart((current) => current.map((item) => item.id === id ? { ...item, quantity: item.quantity + change } : item).filter((item) => item.quantity > 0));
+  }
+
+  function removeFromCart(id) {
+    setCart((current) => current.filter((item) => item.id !== id));
+  }
+
+  function login(e) {
+    e.preventDefault();
+    if (!loginForm.email || !loginForm.password) return;
+    setUser({ email: loginForm.email, name: loginForm.email.split("@")[0] });
+    setLoginOpen(false);
+  }
+
+  function checkout() {
+    if (!cart.length) return;
+    if (!user) {
+      setLoginOpen(true);
+      return;
+    }
+    setStripeOpen(true);
+  }
+
+  function confirmStripePayment() {
+    setStripeOpen(false);
+    setCheckoutDone(true);
+    setCart([]);
+  }
+
+  return (
+    <div className="min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.18),_transparent_34%),radial-gradient(circle_at_80%_10%,_rgba(168,85,247,0.18),_transparent_28%),linear-gradient(180deg,#020617_0%,#0f172a_52%,#020617_100%)] text-white">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/70 backdrop-blur-2xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-cyan-300 to-fuchsia-400 font-black text-slate-950 shadow-xl shadow-cyan-400/25">N</div>
+            <div>
+              <p className="text-lg font-bold tracking-tight">NovaShop</p>
+              <p className="text-xs text-slate-400">Boutique premium</p>
+            </div>
+          </div>
+
+          <nav className="hidden items-center gap-8 text-sm text-slate-300 md:flex">
+            <a href="#produits" className="hover:text-white">Produits</a>
+            <a href="#avantages" className="hover:text-white">Avantages</a>
+            <a href="#contact" className="hover:text-white">Contact</a>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            {user ? (
+              <button onClick={() => setUser(null)} className="hidden rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold hover:bg-white/10 sm:block">{user.name} · Déconnexion</button>
+            ) : (
+              <button onClick={() => setLoginOpen(true)} className="hidden rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold hover:bg-white/10 sm:block">Connexion</button>
+            )}
+            <button onClick={() => setCartOpen(true)} className="relative rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:bg-white/10">
+              <ShoppingCart size={20} />
+              {cartCount > 0 && <span className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-cyan-400 text-xs font-bold text-slate-950">{cartCount}</span>}
+            </button>
+            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="rounded-2xl border border-white/10 bg-white/5 p-3 md:hidden">
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden border-t border-white/10 md:hidden">
+              <div className="flex flex-col gap-4 px-4 py-4 text-slate-300">
+                <a href="#produits">Produits</a>
+                <a href="#avantages">Avantages</a>
+                <a href="#contact">Contact</a>
+                <button onClick={() => setLoginOpen(true)} className="text-left">Connexion</button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      <main>
+        <section className="relative mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-28">
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="flex flex-col justify-center">
+            <span className="mb-5 w-fit rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm text-cyan-100 shadow-lg shadow-cyan-500/10 backdrop-blur-xl">✨ Livraison offerte dès 100 €</span>
+            <h1 className="text-5xl font-black tracking-tight sm:text-7xl"><span className="bg-gradient-to-r from-white via-cyan-100 to-fuchsia-200 bg-clip-text text-transparent">Achetez mieux,</span><br />avec un style premium.</h1>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">Une boutique e-commerce élégante, fluide et moderne, pensée comme une vraie vitrine premium avec catalogue, panier, connexion et paiement simulé.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#produits" className="rounded-2xl bg-gradient-to-r from-cyan-300 to-fuchsia-400 px-6 py-3 font-black text-slate-950 shadow-xl shadow-cyan-400/25 transition hover:-translate-y-1">Voir les produits</a>
+              <button onClick={() => setCartOpen(true)} className="rounded-2xl border border-white/10 bg-white/5 px-6 py-3 font-bold transition hover:bg-white/10">Ouvrir le panier</button>
+            </div>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6 }} className="relative">
+            <div className="absolute inset-0 rounded-[2rem] bg-cyan-400/20 blur-3xl" />
+            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/15 bg-white/10 p-4 shadow-2xl shadow-cyan-950/40 backdrop-blur-xl">
+              <img className="h-[460px] w-full rounded-[2rem] object-cover" src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=1400&auto=format&fit=crop" alt="Shopping en ligne" />
+              <div className="absolute bottom-8 left-8 right-8 rounded-3xl border border-white/15 bg-slate-950/70 p-6 shadow-2xl backdrop-blur-2xl">
+                <p className="font-bold">Offre du moment</p>
+                <p className="mt-1 text-sm text-slate-300">-20% sur une sélection tech cette semaine.</p>
+              </div>
+            </div>
+          </motion.div>
+        </section>
+
+        <section id="avantages" className="mx-auto grid max-w-7xl gap-5 px-4 pb-16 sm:px-6 md:grid-cols-3 lg:px-8">
+          <Feature icon={<Truck />} title="Livraison rapide" text="Expédition sous 24/48h sur les articles disponibles." />
+          <Feature icon={<ShieldCheck />} title="Compte client" text="Connexion simulée, prête à brancher sur Firebase ou Supabase." />
+          <Feature icon={<CreditCard />} title="Paiement Stripe" text="Étape de paiement simulée, prête à connecter à Stripe Checkout." />
+        </section>
+
+        <section id="produits" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <h2 className="text-4xl font-black tracking-tight">Sélection premium</h2>
+              <p className="mt-2 text-slate-400">Recherche, filtres et tri inclus.</p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3 lg:min-w-[680px]">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher..." className="w-full rounded-2xl border border-white/10 bg-white/5 py-3 pl-10 pr-4 outline-none transition focus:border-cyan-400/50" />
+              </div>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-cyan-400/50">
+                {categories.map((item) => <option key={item}>{item}</option>)}
+              </select>
+              <select value={sort} onChange={(e) => setSort(e.target.value)} className="rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-cyan-400/50">
+                <option value="popular">Populaire</option>
+                <option value="rating">Meilleures notes</option>
+                <option value="price-asc">Prix croissant</option>
+                <option value="price-desc">Prix décroissant</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredProducts.map((product) => (
+              <motion.article layout key={product.id} className="group overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.07] shadow-2xl shadow-slate-950/30 backdrop-blur-xl transition hover:-translate-y-2 hover:border-cyan-300/30 hover:bg-white/[0.1]">
+                <div className="relative overflow-hidden">
+                  <img src={product.image} alt={product.name} className="h-72 w-full object-cover transition duration-700 group-hover:scale-110" />
+                  <span className="absolute left-4 top-4 rounded-full border border-white/15 bg-slate-950/75 px-3 py-1 text-xs font-bold shadow-xl backdrop-blur">{product.badge}</span>
+                </div>
+                <div className="p-5">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <p className="text-sm text-cyan-200">{product.category}</p>
+                    <div className="flex items-center gap-1 text-sm text-yellow-300"><Star size={16} fill="currentColor" /> {product.rating}</div>
+                  </div>
+                  <h3 className="text-xl font-bold">{product.name}</h3>
+                  <p className="mt-2 min-h-12 text-sm leading-6 text-slate-400">{product.description}</p>
+                  <div className="mt-5 flex items-center justify-between">
+                    <p className="text-2xl font-black">{product.price.toFixed(2)} €</p>
+                    <button onClick={() => addToCart(product)} className="rounded-2xl bg-gradient-to-r from-cyan-300 to-fuchsia-400 px-4 py-3 font-black text-slate-950 shadow-lg shadow-cyan-400/20 transition hover:-translate-y-1">Ajouter</button>
+                  </div>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+
+          {filteredProducts.length === 0 && <div className="rounded-3xl border border-white/10 bg-white/5 p-10 text-center text-slate-300">Aucun produit trouvé.</div>}
+        </section>
+
+        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-8">
+            <h2 className="text-3xl font-black">Version simple incluse</h2>
+            <p className="mt-3 max-w-3xl text-slate-300">Le site reste en un seul composant React facile à modifier : produits dans un tableau, panier dans un state, connexion simulée et paiement simulé. Tu peux donc l'utiliser comme version simple, ou le transformer ensuite en vrai projet avec backend.</p>
+          </div>
+        </section>
+
+        <section id="contact" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-white/10 to-white/5 p-8 text-center md:p-12">
+            <h2 className="text-3xl font-black">Besoin d'aide ?</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-slate-300">Contacte notre support pour une commande, un retour ou une question produit.</p>
+            <a href="mailto:support@novashop.fr" className="mt-6 inline-block rounded-2xl bg-white px-6 py-3 font-bold text-slate-950">support@novashop.fr</a>
+          </div>
+        </section>
+      </main>
+
+      <AnimatePresence>
+        {cartOpen && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setCartOpen(false)} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
+            <motion.aside initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", damping: 24, stiffness: 260 }} className="fixed right-0 top-0 z-50 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-slate-950 p-5 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div>
+                  <h2 className="text-2xl font-black">Panier</h2>
+                  <p className="text-sm text-slate-400">{cartCount} article(s)</p>
+                </div>
+                <button onClick={() => setCartOpen(false)} className="rounded-2xl border border-white/10 bg-white/5 p-3 hover:bg-white/10"><X size={20} /></button>
+              </div>
+
+              {checkoutDone && <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm text-emerald-200">Commande validée ! Ceci est une simulation de paiement Stripe.</div>}
+
+              <div className="flex-1 overflow-y-auto py-4">
+                {cart.length === 0 ? (
+                  <div className="grid h-full place-items-center text-center text-slate-400">
+                    <div>
+                      <ShoppingCart className="mx-auto mb-4" size={44} />
+                      <p>Ton panier est vide.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {cart.map((item) => (
+                      <div key={item.id} className="flex gap-4 rounded-3xl border border-white/10 bg-white/5 p-3">
+                        <img src={item.image} alt={item.name} className="h-20 w-20 rounded-2xl object-cover" />
+                        <div className="flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="font-bold">{item.name}</p>
+                              <p className="text-sm text-slate-400">{item.price.toFixed(2)} €</p>
+                            </div>
+                            <button onClick={() => removeFromCart(item.id)} className="text-slate-400 hover:text-red-300"><Trash2 size={18} /></button>
+                          </div>
+                          <div className="mt-3 flex items-center gap-3">
+                            <button onClick={() => updateQuantity(item.id, -1)} className="rounded-xl border border-white/10 bg-white/5 p-2"><Minus size={14} /></button>
+                            <span className="min-w-6 text-center font-bold">{item.quantity}</span>
+                            <button onClick={() => updateQuantity(item.id, 1)} className="rounded-xl border border-white/10 bg-white/5 p-2"><Plus size={14} /></button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-white/10 pt-4">
+                <div className="space-y-2 text-sm text-slate-300">
+                  <div className="flex justify-between"><span>Sous-total</span><span>{subtotal.toFixed(2)} €</span></div>
+                  <div className="flex justify-between"><span>Livraison</span><span>{shipping === 0 ? "Offerte" : `${shipping.toFixed(2)} €`}</span></div>
+                  <div className="flex justify-between text-xl font-black text-white"><span>Total</span><span>{total.toFixed(2)} €</span></div>
+                </div>
+                <button onClick={checkout} disabled={!cart.length} className="mt-4 w-full rounded-2xl bg-cyan-400 px-6 py-4 font-black text-slate-950 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40">{user ? "Payer avec Stripe" : "Se connecter pour commander"}</button>
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {loginOpen && (
+          <Modal onClose={() => setLoginOpen(false)} title="Connexion client">
+            <form onSubmit={login} className="space-y-4">
+              <input type="email" value={loginForm.email} onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })} placeholder="Email" className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-cyan-400/50" />
+              <input type="password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} placeholder="Mot de passe" className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-cyan-400/50" />
+              <button className="w-full rounded-2xl bg-cyan-400 px-6 py-3 font-black text-slate-950">Se connecter</button>
+              <p className="text-center text-xs text-slate-400">Connexion de démonstration : aucun vrai compte n'est créé.</p>
+            </form>
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {stripeOpen && (
+          <Modal onClose={() => setStripeOpen(false)} title="Paiement Stripe simulé">
+            <div className="space-y-4">
+              <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
+                <p className="text-sm text-slate-400">Client</p>
+                <p className="font-bold">{user?.email}</p>
+              </div>
+              <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
+                <p className="text-sm text-slate-400">Montant à payer</p>
+                <p className="text-3xl font-black">{total.toFixed(2)} €</p>
+              </div>
+              <input placeholder="4242 4242 4242 4242" className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none" />
+              <div className="grid grid-cols-2 gap-3">
+                <input placeholder="MM/AA" className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none" />
+                <input placeholder="CVC" className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none" />
+              </div>
+              <button onClick={confirmStripePayment} className="w-full rounded-2xl bg-cyan-400 px-6 py-3 font-black text-slate-950">Valider le paiement</button>
+              <p className="text-center text-xs text-slate-400">Pour un vrai paiement, il faut connecter Stripe Checkout côté backend.</p>
+            </div>
+          </Modal>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Modal({ title, children, onClose }) {
+  return (
+    <>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm" />
+      <motion.div initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 30, scale: 0.96 }} className="fixed left-1/2 top-1/2 z-[61] w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[2rem] border border-white/10 bg-slate-950 p-6 shadow-2xl">
+        <div className="mb-5 flex items-center justify-between">
+          <h2 className="text-2xl font-black">{title}</h2>
+          <button onClick={onClose} className="rounded-2xl border border-white/10 bg-white/5 p-3 hover:bg-white/10"><X size={18} /></button>
+        </div>
+        {children}
+      </motion.div>
+    </>
+  );
+}
+
+function Feature({ icon, title, text }) {
+  return (
+    <div className="rounded-[2rem] border border-white/10 bg-white/[0.07] p-6 shadow-xl shadow-slate-950/20 backdrop-blur-xl transition hover:-translate-y-1 hover:border-cyan-300/30">
+      <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-cyan-300/20 to-fuchsia-400/20 text-cyan-100 shadow-lg">{icon}</div>
+      <h3 className="text-lg font-bold">{title}</h3>
+      <p className="mt-2 text-sm leading-6 text-slate-400">{text}</p>
+    </div>
+  );
+}
+
+<script src="script.js"></script>
